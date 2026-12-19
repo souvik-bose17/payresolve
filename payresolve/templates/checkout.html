@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Test payment{% endblock %}
+{% block main %}
+<h1>Make a test payment</h1>
+{% if ready %}
+<p class="soft">This opens Razorpay in test mode. No real money moves. Choose a failure option there to open a case.</p>
+<form id="pay" class="stack">
+  <label>Amount in rupees <input type="number" name="amount" value="499" min="1" max="50000" required></label>
+  <label>Your email <input type="email" name="email" required></label>
+  <label>Payment type <select name="kind"><option value="merchant">Merchant (5 days)</option><option value="transfer">Transfer (1 day)</option></select></label>
+  <label>Pretend the customer was debited? <select name="debit"><option value="">Leave for staff to check</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+  <button>Open test checkout</button><p id="message" role="status"></p>
+</form>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+document.getElementById("pay").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.target, message = document.getElementById("message");
+  message.textContent = "";
+  try {
+    const response = await fetch("/checkout/order", { method: "POST", body: new URLSearchParams({ amount: form.amount.value }) });
+    const order = await response.json();
+    if (!response.ok) throw new Error(order.error || order.detail || "The order could not be created.");
+    const checkout = new Razorpay({
+      key: {{ key|tojson }}, order_id: order.id, amount: order.amount, currency: "INR", name: "PayResolve demo",
+      prefill: { email: form.email.value }, notes: { payment_type: form.kind.value, simulated_debit: form.debit.value },
+      handler: () => { message.textContent = "Payment succeeded, so no case was opened."; },
+    });
+    checkout.on("payment.failed", () => { message.textContent = "Payment failed. The case will appear once the webhook arrives."; });
+    checkout.open();
+  } catch (error) { message.textContent = error.message; }
+});
+</script>
+{% else %}
+<p>Add your Razorpay <b>test</b> keys to <code>.env</code> to use this page. Until then, run <code>python scripts/simulate.py</code>.</p>
+{% endif %}
+{% endblock %}

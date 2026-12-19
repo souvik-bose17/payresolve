@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Failed payments</h1>
+<dl class="facts">
+  <div><dt>Open cases</dt><dd>{{ facts.open }}</dd></div>
+  <div><dt>Due today</dt><dd>{{ facts.due }}</dd></div>
+  <div><dt>Past deadline</dt><dd{% if facts.late %} class="bad"{% endif %}>{{ facts.late }}</dd></div>
+  <div><dt>Compensation building up</dt><dd>₹{{ facts.owed }}</dd></div>
+</dl>
+{% if facts.failed %}<p class="alert">{{ facts.failed }} background task{{ "s" if facts.failed != 1 }} failed. Open the case to see why and retry.</p>{% endif %}
+<div class="bar">
+  <div class="tabs"><a href="/?show=open"{% if show == "open" %} aria-current="true"{% endif %}>Open</a><a href="/?show=all"{% if show == "all" %} aria-current="true"{% endif %}>All</a></div>
+  <p class="soft">{% for name, ready in systems.items() %}{{ name }}: {{ "connected" if ready else "simulated" }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+</div>
+{% if cases %}
+<div class="scroll"><table>
+<thead><tr><th>Case</th><th>Status</th><th>Deadline</th><th class="n">Amount</th><th>Type</th><th>Reason</th></tr></thead>
+<tbody>{% for c in cases %}
+<tr>
+  <td class="nowrap"><a href="/cases/{{ c.id }}">{{ c.ref }}</a></td>
+  <td><span class="tag {{ 'review' if c.needs_review else c.status|lower|replace(' ', '-') }}">{{ "Needs review" if c.needs_review else c.status }}</span></td>
+  <td class="nowrap">{{ c.deadline|day }}{% if c.is_open and c.deadline < today %}<b class="bad"> {{ (today - c.deadline).days }}d late</b>{% elif c.is_open and c.deadline == today %}<b> today</b>{% endif %}</td>
+  <td class="n">{{ c.amount_paise|rupees }}</td><td>{{ c.kind|capitalize }}</td><td>{{ c.failure_reason }}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="empty">No {{ "open " if show == "open" }}cases. Run the simulator or make a test payment to create one.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ case.ref }}{% endblock %}
+{% block main %}
+<p><a href="/">All cases</a></p>
+<div class="bar"><h1>{{ case.ref }}: {{ case.amount_paise|rupees }}</h1><span class="tag {{ case.status|lower|replace(' ', '-') }}">{{ case.resolution or case.status }}</span></div>
+{% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+
+<section class="next">
+{% if case.needs_review %}
+  <h2>Check for a double refund</h2><p>This payment succeeded after the money was returned.</p>
+  <form method="post"><button name="action" value="reviewed">Mark as checked</button></form>
+{% elif case.status == "Checking" %}
+  <h2>Was the customer debited?</h2><p>Check the bank statement, then record the answer.</p>
+  <form method="post"><button name="action" value="debited">Yes, refund is due</button><button class="plain" name="action" value="not_debited">No, close the case</button></form>
+{% elif case.status == "Refund due" %}
+  <h2>Return {{ case.amount_paise|rupees }} by {{ case.deadline|day }}</h2>
+  <p>{% if late %}{{ late }} day{{ "s" if late != 1 }} late. Compensation so far: ₹{{ owed }}.{% else %}No compensation is due yet.{% endif %}</p>
+  <form method="post"><label>Date returned <input type="date" name="returned_on" value="{{ today }}" max="{{ today }}" required></label><button name="action" value="returned">Mark as returned</button></form>
+{% else %}
+  <h2>Nothing left to do</h2><p>{{ case.resolution }}{% if case.settled_on %} on {{ case.settled_on|day }}{% endif %}.{% if owed %} Compensation due: ₹{{ owed }}.{% endif %}</p>
+{% endif %}
+</section>
+
+<div class="cols">
+<section><h2>Payment</h2><dl class="rows">
+  <dt>Payment ID</dt><dd>{{ case.payment_id }}</dd>
+  <dt>Failed at</dt><dd>{{ case.paid_at|when }}</dd>
+  <dt>Type</dt><dd>{{ case.kind|capitalize }}</dd>
+  <dt>Reason</dt><dd>{{ case.failure_reason }}</dd>
+  <dt>Customer</dt><dd>{{ case.customer_email or "No email" }}</dd>
+  <dt>HubSpot ticket</dt><dd>{{ case.hubspot_ticket_id or "None" }}</dd>
+  <dt>Jira issue</dt><dd>{% if case.jira_key and jira_url %}<a href="{{ jira_url }}/browse/{{ case.jira_key }}">{{ case.jira_key }}</a>{% else %}{{ case.jira_key or "None" }}{% endif %}</dd>
+</dl></section>
+<section><h2>History</h2><ol class="log">{% for entry in case.logs %}<li><time>{{ entry.at|when }}</time><div>{{ entry.message }}<small>{{ entry.actor }}</small></div></li>{% endfor %}</ol></section>
+</div>
+
+<section><h2>Background tasks</h2><div class="scroll"><table>
+<thead><tr><th>Task</th><th>State</th><th class="n">Tries</th><th>Detail</th></tr></thead>
+<tbody>{% for job in case.jobs %}<tr><td>{{ job_names.get(job.kind, job.kind) }}</td><td>{{ job.state }}</td><td class="n">{{ job.attempts }}</td><td>{{ job.detail }}{% if job.state == "Failed" %}<form method="post" class="inline"><input type="hidden" name="job_id" value="{{ job.id }}"><button name="action" value="retry">Retry</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

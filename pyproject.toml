@@ -1,0 +1,9 @@
+[project]
+name = "payresolve"
+version = "1.0.0"
+description = "Failed-payment case system connecting Razorpay, HubSpot, Brevo and Jira"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

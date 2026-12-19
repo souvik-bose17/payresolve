@@ -1,0 +1,40 @@
+const RBI='https://www.rbi.org.in/scripts/FS_Notification.aspx?Id=11693&Mode=0';
+/* Flowchart: [id, lane, row, type, label, what happens, why it was designed this way, demo scenario or ''] */
+const FLOW={lanes:['Customer','PayResolve','Connected tools','Staff'],nodes:[
+['fail',0,0,'s','Payment fails','A UPI payment doesn’t complete. The customer may or may not have lost the money.','“Failed” only means the payment didn’t complete. It doesn’t prove that money was taken.','unknown'],
+['hook',2,1,'p','Razorpay sends an event','Razorpay tells PayResolve with a signed message called a webhook.','Events arrive within seconds, so nobody has to check a dashboard.',''],
+['sig',1,2,'d','Genuine?','PayResolve checks the signature using a secret that only it and Razorpay know.','Without this check, anyone could create false cases.','fake'],
+['rej',2,3,'f','Rejected','The message is refused and nothing is saved.','It fails safely. A genuine sender would try again.','fake'],
+['dup',1,3,'d','Seen before?','Razorpay can send the same event more than once.','Duplicates are stopped twice: by event ID and by payment ID.','twice'],
+['ign',0,4,'p','Ignored safely','No second case, ticket or email.','A customer with two reference numbers would lose trust.','twice'],
+['save',1,4,'p','Save the case and its tasks','The case, deadline, ticket task and email task are saved together. PayResolve replies to Razorpay straight away.','Everything is saved, or nothing is. Slow tools can’t delay the reply, which Razorpay expects within 5 seconds.','debited'],
+['tool',2,5,'d','Tool responding?','A background worker opens the HubSpot ticket and sends the Brevo email.','The worker keeps outside systems away from the critical first step.',''],
+['retry',2,6,'f','Wait and try again','Gaps grow from 30 seconds to 2 hours. After six tries, staff see the task as failed.','Outages are retried. A wrong key or bad request stops at once, because repeating it won’t help.','outage'],
+['told',0,6,'p','Customer is told','The email says what is known, gives a reference and sets a date when one exists.','If a newer message replaces an older one, the older one is skipped.','debited'],
+['debit',3,5,'d','Was money taken?','Staff check the bank’s answer. In test mode it can be simulated.','PayResolve never promises a refund before the debit is confirmed.','unknown'],
+['safe',3,6,'e','Closed: safe to pay again','The customer is told that no money left the account.','This answers the question customers ask at the shop counter.','safe'],
+['due',1,7,'p','Track the refund date','One day for transfers and five days for merchants, counted by Indian date.','The rule is kept in one small file, so a change by RBI is easy to make and test.','debited'],
+['back',3,8,'d','Back by the deadline?','A Razorpay refund event closes the case, or staff record the return date.','The system can’t see the bank’s ledger, so a person can record it too.',''],
+['done',0,9,'e','Money returned','The case and ticket close, and the customer gets a final email.','Success means the customer knows, not only that staff know.','debited'],
+['jira',2,9,'f','Escalated in Jira','On the deadline day, an open case becomes one Jira issue.','It is raised on the day, not after it, so a manager can still act.','late'],
+['comp',1,10,'p','₹100 a day is counted','PayResolve works out what the customer is owed for each late day.','It calculates the amount but doesn’t pay it.','late'],
+['review',3,10,'f','Possible double refund','If the payment succeeds after the money was returned, a person must check.','Money mistakes are never closed automatically.','double']],
+edges:'fail>hook hook>sig !sig>rej:No sig>dup:Yes dup>ign:Yes dup>save:No save>tool save>debit !tool>retry:No ~retry>tool tool>told:Yes debit>safe:No debit>due:Yes due>back back>done:Yes !back>jira:No jira>comp ~comp>back !done>review:Rarely'};
+const CASE={
+users:[['Customer','“Where is my money, and when will it be back?”','Gets an honest message with a date and a reference'],['Support staff','“I need an answer while the customer is on the line.”','Sees the ticket and its status in HubSpot'],['Operations staff','“Which refunds must I chase today?”','Gets one list, sorted by deadline'],['Manager','“Tell me before a deadline is missed.”','Gets a Jira issue on the deadline day']],
+reqs:[['R1','Open one case for each failed payment, even if the event arrives twice','Must','twice'],['R2','Set the deadline by Indian date: next day for transfers, five days for merchants','Must','debited'],['R3','Open a HubSpot ticket linked to the customer','Must','debited'],['R4','Tell the customer the refund date and the result','Must','debited'],['R5','Send open cases to Jira once, on the deadline day','Must','late'],['R6','Count ₹100 for each late day','Must','late'],['R7','Lose no task when a connected tool is down','Must','outage'],['R8','Flag possible double refunds','Must','double'],['R9','Record who did what, and when','Should','debited']],
+out:'Paying compensation, card and ATM failures, fraud, and real bank connections.',
+decisions:[
+['Reply to Razorpay first, call other tools later','Calling HubSpot before replying','Razorpay treats a reply slower than 5 seconds as a failure and sends the event again.','Tickets and emails appear a few seconds later.'],
+['Save tasks together with the case','Sending the email straight after saving','If the app stopped in between, the customer would never hear from us.','Every task needs its own record and status.'],
+['Use the database as the queue','Adding RabbitMQ or Redis','It is one less system to run, and enough at this size.','Change it if tasks wait over a minute at busy times.'],
+['Don’t assume money was taken','Telling every customer that a refund is coming','That would be wrong for a mistyped PIN.','Some cases wait in “Checking” until a person looks.'],
+['Never close a possible double refund automatically','Trusting the latest event','The bank may have paid twice.','It adds a little manual work, but it is rare.'],
+['Retry outages, not mistakes','Retrying everything','A wrong key fails the same way every time.','Staff must fix and restart those tasks.']],
+risks:[['A secret key reaches GitHub',3,5,'Git ignores the key file. If a key leaks, replace it at once.'],['HubSpot trial features end',4,3,'Use only contacts and tickets. Record a demo early.'],['Test mode differs from real payments',4,3,'List the differences in the README.'],['A customer is refunded twice',2,5,'Flag it and make a person check.'],['The RBI rule changes',2,4,'Keep the rule in one file.']],
+star:'Failed payments resolved by the deadline',
+metrics:[['Speed','Time from failure to the first customer message'],['Certainty','Cases where the debit is confirmed within 24 hours'],['Reliability','Tasks finished without staff help']],
+guard:'Must not get worse: wrong messages sent, and possible double refunds.',
+road:[['Now','Prove it with real accounts',['Receive a real Razorpay test webhook','Create a real HubSpot ticket','Open a real Jira issue','Send one real email through Brevo']],['Next','Learn from users and failure',['Ask someone in banking or support to try it','Break HubSpot on purpose and write up what happened','Fix the top two problems from feedback','Add search by payment ID to the full version']],['Later','Make it easier to run',['Put the full version online','Add a daily summary of late cases','Prevent a second ticket after a crash']]],
+status:[['Payment rules, cases, retries and staff screen','Built'],['Automatic tests: all 35 passed on PostgreSQL','Built'],['This browser demo of the same rules','Built'],['Connections to Razorpay, HubSpot, Brevo and Jira','Written, not yet tested with real accounts'],['Feedback from people who handle failed payments','Not started'],['Running with Docker','Written, not yet tested']],
+stack:['Python and FastAPI','PostgreSQL','Razorpay test mode','HubSpot','Brevo','Jira','GitHub Actions','Docker']};
