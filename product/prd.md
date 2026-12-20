@@ -1,6 +1,6 @@
 # PRD: PayResolve
 
-**Owner:** Souvik Bose · **Status:** first version live · **Last updated:** 20 December 2026
+First version live. Last updated 20 December 2026.
 
 ## Problem
 
