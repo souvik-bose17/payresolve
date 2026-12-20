@@ -50,7 +50,7 @@ const C=[
  [['are you a real person?'],{},/not a person/],[['what can you do'],{},/Work out when/],[['who built this'],{},/Souvik Bose/],[['is this official?'],{},/portfolio project/],
  [['What is PayResolve?'],{},/helps when a UPI/],[['What is AppKaise?'],{},/explains how/],[['what is this site'],{},/helps when a UPI/],[['do you store my data'],{},/stays in your browser/],
  [['How does Zomato work?'],{},/doesn’t cook/],[['zepto kaise kaam karta hai'],{},/small warehouses/],[['Teardown of PhonePe'],{},/pain point/],[['how does whatsapp work'],{},/over the internet/],
- [['I’m a product manager'],{},/nine apps/],[['Start the tour'],{},/Starting the tour/],[['where should i start'],{},/one-minute tour/],
+ [['I’m a product manager'],{},/nine apps/],[['Start the tour'],{},/Starting the tour/],[['where should i start'],{},/one-minute tour/],[['where can i put my email'],{},/Open the email form/],[['send me a real email'],{},/Open the email form/],[['email kahan dalna hai'],{},/Open the email form/],[['write an email to the bank'],{},/^(?!.*email form)/],
  [['hello'],{},/Hi!/],[['thanks'],{},/welcome/],[['what is the weather today'],{},/not sure I understood/],[['tell me a joke','who won the match'],{},/can’t answer/],
  [['my otp is 482913 refund chahiye'],{},/hidden that/],[['utr 612345678901 zomato'],{},/hidden that long/],
  [['My payment failed on PhonePe'],{app:'phonepe'},/money leave/],[['can you get my money back'],{},/can’t see your payment/],
