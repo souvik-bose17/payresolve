@@ -87,7 +87,7 @@ document.querySelector('[data-help]').onclick=()=>show('help');document.querySel
 document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;show('demo');$('scene').value=k;sd();play(k,2499,$('kind').value);$('clk').closest('.bar').scrollIntoView()});
 function show(v){if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);view=v;for(const k of VIEWS){$('v-'+k).hidden=k!==v;$('t-'+k).setAttribute('aria-selected',k===v)}if(v==='how')chart();scrollTo({top:0,behavior:'instant'})}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)};document.querySelector('.tabs').onkeydown=e=>{const V=VIEWS,d={ArrowRight:1,ArrowLeft:3}[e.key];if(d){const v=V[(V.indexOf(view)+d)%4];show(v);$('t-'+v).focus()}};
-const route=()=>{const[h,...a]=location.hash.slice(1).split('/');if(h==='case'&&GUIDE.desk(...a))return;if(h==='help'&&a.length)GUIDE.open(...a);show(VIEWS.includes(h)?h:'help')};window.goTo=show;addEventListener('hashchange',route);
+const route=()=>{const[h,...a]=location.hash.slice(1).split('/');if(h==='case'&&GUIDE.desk(...a))return;if(h==='help'&&a.length)GUIDE.open(...a);show(VIEWS.includes(h)?h:'help');if(h==='email')GUIDE.email()};window.goTo=show;addEventListener('hashchange',route);
 let lw=0;const ro=new ResizeObserver(()=>{const w=$('ch').clientWidth;if(w&&w!==lw){lw=w;chart()}});ro.observe($('ch'));
 window.claude?.hot?.snapshot(()=>({s,sel}));const start=d=>{if(d?.s?.cases){s=d.s;sel=d.sel}demo();route()};if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
 }

@@ -13,6 +13,7 @@ tour:[
  {at:['#gbody>h2','#gform'],h:'When, and how much?',p:'These work out your refund date and anything extra you’re owed. You’re never asked for a PIN or transaction ID.',before:ask(3)},
  {at:['#gbody>h2','#gbody>.lead','#gbody>.tm'],h:'Here’s your answer',p:'You get a clear answer first. For a failed payment, that’s the date your money should be back.',before:ask(4)},
  {at:['.ans','#gbody>.rt'],h:'What to do next',p:'Follow these steps in order. For a failed payment, there’s also a message you can copy and send.',before:ask(4)},
+ {at:'.me',h:'Get a real email',p:'Enter your own address and PayResolve sends you a demo email. It shows what a customer would receive.',before:ask(4)},
  {at:'#stb',h:'See behind the scenes',p:'On the left is what the customer sees. On the right is what the company’s support team sees. Next moves time to the deadline.',before:()=>{ask(4)();press('again')},next:'Go to the deadline'},
  {at:'#stb',h:'The deadline arrives',p:'The case is still open, so a manager gets a Jira issue. After today, ₹100 is added for each late day.',before:()=>{ask(4)();GUIDE.toDeadline()}},
  {at:'.desk>div',h:'The support desk',p:'This is the staff view. It lists every case by deadline and names its app. All the cases here are made up.',before:()=>goTo('demo')},
