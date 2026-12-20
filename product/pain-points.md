@@ -36,6 +36,8 @@ The loop between the app and the bank is the main problem. PayResolve replaces i
 | 9 | Customers are told the wrong thing | "Failed" doesn't prove that money was taken | Follows from how payments work | Keeps the case at "Checking" until confirmed |
 | 10 | A refund is paid twice | A payment can succeed after the money was returned | Follows from how payments work | Stops and asks a person |
 
-## Which came first
+## Which matter most
 
-Pain points 1 and 2 were solved first, because every worried customer has them and a date is useful even if nothing else on the site is.
+Pain points 1 and 2 matter most. Every worried customer has them, and a date is useful even if nothing else on the site is.
+
+The first version solved the company's problems instead (7 to 10). The Get help guide was added after that, and it is now the first thing a visitor sees. [How it was built](how-it-was-built.md) explains the change.
