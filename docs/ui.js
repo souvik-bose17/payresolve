@@ -1,10 +1,12 @@
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),all=q=>document.querySelectorAll(q);
-const LS='payresolve1',today=()=>PR.dayOf(s.now);
+const LS='payresolve2',today=()=>PR.dayOf(s.now);
 const clock=(ms,d=true)=>new Date(ms).toLocaleString('en-GB',{...(d?{day:'numeric',month:'short'}:{}),hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'});
-let s,sel,tab='case',flt='all',q='',err='',view='demo',node='fail';
+let s,sel,tab='case',flt='all',q='',err='',view='help',node='fail';
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify({s,sel,at:Date.now()}))}catch{}};
-const reset=()=>{s=PR.seed(Date.now());sel='PR-0002';flt='all';q='';err='';tab='case'};
+const SEED={'PR-0001':'zomato|food','PR-0002':'phonepe|person','PR-0003':'irctc|ticket','PR-0004':'zepto|grocery','PR-0005':'irctc|tatkal','PR-0006':'zomato|dining','PR-0007':'yono|imps','PR-0008':'phonepe|bill'};
+const appName=c=>{const v=svcOf(c.app);return v?`${v.n}: ${v.label.charAt(0).toLowerCase()===v.label.charAt(0)||/^(UPI|IMPS|Tatkal)/.test(v.label)?v.label:v.label.charAt(0).toLowerCase()+v.label.slice(1)}`:'App not known'};
+const reset=()=>{s=PR.seed(Date.now());s.cases.forEach(c=>c.app=SEED[c.ref]);sel='PR-0002';flt='all';q='';err='';tab='case'};
 try{const o=JSON.parse(localStorage.getItem(LS));if(o&&Date.now()-o.at<PR.DAY){s=o.s;sel=o.sel}}catch{}if(!s?.cases)reset();
 const cur=()=>s.cases.find(c=>c.ref===sel)||s.cases[0];
 const tag=c=>{const l=PR.open(c)?PR.late(c,today()):0;if(c.review)return'<span class="tag hot">Check double refund</span>';if(l)return`<span class="tag hot">${l} day${l>1?'s':''} late</span>`;if(PR.open(c)&&c.due===today())return'<span class="tag hot">Due today</span>';if(c.status==='Refund due')return'<span class="tag due">Refund due</span>';return`<span class="tag">${c.status==='Resolved'?c.result:c.status}</span>`};
@@ -17,10 +19,10 @@ function demo(){const C=s.cases,op=C.filter(PR.open),J=C.flatMap(c=>c.jobs);
  $('tls').innerHTML=[['HubSpot','support ticket'],['Brevo','customer email'],['Jira','manager alert']].map(([t,d])=>`<div class="tl ${s.down[t]?'off':''}"><span>${t}<small>${s.down[t]?'Not responding':d}</small></span><button data-tool="${t}" aria-pressed="${s.down[t]}">${s.down[t]?'Turn back on':'Break it'}</button></div>`).join('');
  const late=op.filter(c=>PR.late(c,today())),ow=C.reduce((t,c)=>t+PR.owed(c,today()),0);
  $('stats').innerHTML=[[op.length,'open cases'],[op.filter(c=>c.status==='Checking').length,'waiting for a bank answer'],[late.length,'past the deadline',late.length],[PR.rs(ow),'compensation owed',ow]].map(x=>`<div class="${x[2]?'h':''}"><b>${x[0]}</b>${x[1]}</div>`).join('');
- if(!$('q'))$('flt').innerHTML=Object.entries(FL).map(([k,v])=>`<button data-f="${k}">${v[0]}</button>`).join('')+'<input id="q" type="search" placeholder="Case or payment ID" aria-label="Search by case or payment ID">';
+ if(!$('q'))$('flt').innerHTML=Object.entries(FL).map(([k,v])=>`<button data-f="${k}">${v[0]}</button>`).join('')+'<input id="q" type="search" placeholder="App, case or payment ID" aria-label="Search by app, case or payment ID">';
  $('q').value=q;all('#flt [data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===flt));
- const list=C.filter(FL[flt][1]).filter(c=>!q||(c.ref+c.pay).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>urgent(b)-urgent(a)||PR.open(b)-PR.open(a)||(PR.open(a)?a.due-b.due:0)||b.ref.localeCompare(a.ref));
- $('rows').innerHTML=list.map(c=>`<tr data-c="${c.ref}" class="${c===cur()?'on':''}"><td><button>${c.ref}</button><div class="small">${esc(c.why)}</div></td><td>${tag(c)}${failed(c)?' <span class="tag hot">Task failed</span>':''}</td><td class="n">${PR.rs(c.amount)}</td><td class="x">${PR.fmt(c.due,false)}</td></tr>`).join('');$('empty').hidden=list.length>0;
+ const list=C.filter(FL[flt][1]).filter(c=>!q||(c.ref+c.pay+appName(c)).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>urgent(b)-urgent(a)||PR.open(b)-PR.open(a)||(PR.open(a)?a.due-b.due:0)||b.ref.localeCompare(a.ref));
+ $('rows').innerHTML=list.map(c=>`<tr data-c="${c.ref}" class="${c===cur()?'on':''}"><td><button>${c.ref}</button><div class="small">${esc(appName(c))}</div></td><td>${tag(c)}${failed(c)?' <span class="tag hot">Task failed</span>':''}</td><td class="n">${PR.rs(c.amount)}</td><td class="x">${PR.fmt(c.due,false)}</td></tr>`).join('');$('empty').hidden=list.length>0;
  $('feed').innerHTML=s.events.slice(0,8).map(e=>`<span>${clock(e.at)}</span><b>${e.type}</b><span>${esc(e.out)}</span>`).join('');detail();save()}
 const STATE={Done:'Done',Skipped:'Skipped',Waiting:'Will retry',Failed:'Failed'};
 function detail(){const c=cur(),T=today();if(!c)return;const o=PR.owed(c,T),p0=PR.dayOf(c.paidAt),l=PR.late(c,T),end=Math.max(c.due,c.settled??(PR.open(c)?T:c.due)),now=c.settled??(PR.open(c)?T:null),pc=d=>Math.min(100,Math.max(0,(d-p0)/Math.max(1,end-p0)*100));
@@ -28,21 +30,22 @@ function detail(){const c=cur(),T=today();if(!c)return;const o=PR.owed(c,T),p0=P
   :c.status==='Refund due'?`<div class="act"><h3>Has the money been returned?</h3><div class="r"><label for="ret">Date returned<input type="date" id="ret" value="${iso(T)}" min="${iso(p0)}" max="${iso(T)}"></label><button class="go" data-a="ret">Mark as returned</button><button data-a="ref">Simulate a Razorpay refund</button></div>`
   :c.review?`<div class="act"><h3>A person must check this one</h3><p>The payment succeeded after the money was returned, so the customer may have been paid twice.</p>`:`<div class="act"><h3>Nothing left to do</h3><p>${c.result}${c.settled!=null?' on '+PR.fmt(c.settled):''}.</p>`;
  const body={case:()=>`${c.status==='Resolved'&&c.settled==null?'':`<div class="tm ${l?'late':''}" role="img" aria-label="Paid ${PR.fmt(p0)}, return by ${PR.fmt(c.due)}"><i style="width:${now==null?0:pc(now)}%"></i><span class="a">Paid ${PR.fmt(p0,false)}</span><span class="z">${l?(c.settled!=null?'Returned ':'Today ')+PR.fmt(end,false):'Return by '+PR.fmt(c.due,false)}</span><span class="m" style="left:0">${c.settled!=null&&!l?'Returned '+PR.fmt(c.settled,false)+', on time':l?'Return-by date was '+PR.fmt(c.due,false):c.due===T?'The deadline is today':`${c.due-T} day${c.due-T>1?'s':''} left`}</span></div>`}${act}${err?`<p class="err" role="alert">${esc(err)}</p>`:''}</div>
-  <dl><dt>Payment ID</dt><dd>${esc(c.pay)}</dd><dt>Paid to</dt><dd>${c.kind==='transfer'?'A person':'A shop'}</dd><dt>Money taken</dt><dd>${c.debited==null?(c.result==='Paid late'?'Yes, and it reached the shop':'Not known yet'):c.debited?'Yes':'No'}</dd><dt>Compensation</dt><dd>${o?PR.rs(o)+' owed':'None'}</dd><dt>HubSpot</dt><dd>${c.ticket?`Ticket ${c.ticket}, ${c.ticketOpen?'open':'closed'}`:'No ticket yet'}</dd><dt>Jira</dt><dd>${c.jira||'Not needed so far'}</dd></dl>`,
+  <dl><dt>App</dt><dd>${esc(appName(c))}</dd><dt>Payment ID</dt><dd>${esc(c.pay)}</dd><dt>Paid to</dt><dd>${c.kind==='transfer'?'A person':'A shop'}</dd><dt>Money taken</dt><dd>${c.debited==null?(c.result==='Paid late'?'Yes, and it reached the shop':'Not known yet'):c.debited?'Yes':'No'}</dd><dt>Compensation</dt><dd>${o?PR.rs(o)+' owed':'None'}</dd><dt>HubSpot</dt><dd>${c.ticket?`Ticket ${c.ticket}, ${c.ticketOpen?'open':'closed'}`:'No ticket yet'}</dd><dt>Jira</dt><dd>${c.jira||'Not needed so far'}</dd></dl>`,
  mail:()=>`<div class="ph"><h3>Customer’s messages</h3>${c.mail.length?c.mail.map(m=>`<div class="ms"><b>${esc(m.t)}</b><p>${esc(m.b)}</p><time>${clock(m.at)}</time></div>`).join(''):'<div class="ms">No message has been sent yet.</div>'}</div>`,
  jobs:()=>c.jobs.map(j=>`<div class="li"><b>${PR.NAMES[j.kind]}</b><span class="tag ${j.state==='Failed'||j.state==='Waiting'?'hot':''}">${STATE[j.state]}</span><p>${esc(j.detail)}${j.state==='Waiting'?` Try ${j.tries} of 6. Next at ${clock(j.at,PR.dayOf(j.at)!==T)}.`:''}</p>${j.state==='Failed'?`<button data-re="${j.kind}">Try again now</button>`:''}</div>`).join(''),
  log:()=>c.log.map(x=>`<div class="li"><b style="font-weight:500">${esc(x.msg)}</b><span class="small">${esc(x.by)}</span><p>${clock(x.at)}</p></div>`).join('')};
  $('case').innerHTML=`<header><div class="hd"><div><h3 style="font-size:25px">${PR.rs(c.amount)}</h3><p class="small">${c.ref} · ${esc(c.why)}</p></div>${tag(c)}</div></header><div class="ct" role="tablist" aria-label="Case sections">${[['case','Case'],['mail',`Customer sees (${c.mail.length})`],['jobs','Tasks'],['log','History']].map(x=>`<button role="tab" data-t="${x[0]}" aria-selected="${x[0]===tab}">${x[1]}</button>`).join('')}</div><div class="cb" role="tabpanel">${body[tab]()}</div>`}
 const iso=d=>new Date(d*PR.DAY).toISOString().slice(0,10); /* d is an Indian calendar day number, so UTC formatting is exact */
 const pulse=()=>{const p=$('pipe');p.classList.remove('run');void p.offsetWidth;p.classList.add('run')};
-function play(k,amount,kind){let c;err='';
+function play(k,amount,v){let c;err='';const kind=svcOf(v).kind;
  if(k==='outage'){s.down.HubSpot=true;c=PR.scene(s,'debited',amount,kind);tab='jobs';say('HubSpot is down. The customer still gets an email, and the ticket waits to be retried. Add an hour, then turn HubSpot back on.')}
  else if(k==='late'){c=PR.scene(s,'debited',amount,'transfer');PR.advance(s,3*PR.DAY);tab='case';say('Three days have passed. The refund is two days late, Jira has an issue, and ₹200 is owed.')}
  else{const n=s.cases.length;s.now+=1000;c=PR.scene(s,k,amount,kind);tab='case';say(c?`${c.ref}: ${PR.SCENES[k][1]}`:(k==='fake'?'The fake event was rejected. ':'')+(s.cases.length===n?'No case was opened. See “Events received”.':''))}
- if(c)sel=c.ref;flt='all';q='';demo();pulse()}
+ if(c){c.app=v;sel=c.ref}flt='all';q='';demo();pulse()}
+$('kind').innerHTML=Object.entries(APPS).map(([a,x])=>`<optgroup label="${x.n}">${Object.entries(x.s).map(([k,y])=>`<option value="${a}|${k}">${x.n}: ${y[0]} (${y[1]==='transfer'?'1 day':'5 days'})</option>`).join('')}</optgroup>`).join('');$('kind').value='zomato|food';
 $('scene').innerHTML=Object.entries(PR.SCENES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'<option value="outage">HubSpot stops working</option><option value="late">The refund misses its deadline</option>';
 const DESC=k=>PR.SCENES[k]?.[1]||(k==='outage'?'The task is retried, and the customer is still told.':'Moves the clock three days to show escalation and compensation.');
-const sd=()=>{$('sdesc').textContent=DESC($('scene').value);$('kind').disabled=$('scene').value==='late';if($('kind').disabled)$('kind').value='transfer'};$('scene').onchange=sd;sd();
+const sd=()=>{$('sdesc').textContent=DESC($('scene').value);$('kind').disabled=$('scene').value==='late';if($('kind').disabled)$('kind').value='phonepe|person'};$('scene').onchange=sd;sd();
 $('fire').onsubmit=e=>{e.preventDefault();play($('scene').value,Math.round(+$('amt').value),$('kind').value);setTimeout(()=>$('clk').closest('.bar').scrollIntoView(),matchMedia('(prefers-reduced-motion:reduce)').matches?0:1500)};
 $('tls').onclick=e=>{const b=e.target.closest('[data-tool]');if(!b)return;const t=b.dataset.tool;s.down[t]=!s.down[t];say(s.down[t]?`${t} is down. New tasks for it will wait and retry.`:`${t} is back. Waiting tasks run at their next retry, so add an hour to see them finish.`);demo();document.querySelector(`[data-tool="${t}"]`).focus()};
 all('[data-adv]').forEach(b=>b.onclick=()=>{PR.advance(s,+b.dataset.adv);err='';say('The clock moved forward. Retries, deadlines and compensation are up to date.');demo()});
@@ -75,10 +78,16 @@ $('risks').innerHTML=CASE.risks.map(r=>`<li><b>${r[0]}.</b> ${r[3]}</li>`).join(
 $('road').innerHTML=CASE.road.map(r=>`<div class="rd"><b>${r[0]}</b><h3 style="margin-top:4px">${r[1]}</h3><ul>${r[2].map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
 $('status').innerHTML=CASE.status.map(x=>`<div class="sr"><span>${x[0]}</span><b class="${x[1]==='Built'?'':'small'}">${x[1]}</b></div>`).join('');$('stack').innerHTML=CASE.stack.map(x=>`<span class="tag">${x}</span>`).join('');
 /* ---------- tabs ---------- */
+const VIEWS=['help','demo','how','study'];
+/* Copy a practice case from "Get help" into the support desk with its own numbers. */
+window.openInDesk=({s:g,c})=>{if(g.now>s.now)PR.advance(s,g.now-s.now);const n=JSON.parse(JSON.stringify(c)),old=n.ref;n.ref='PR-'+String(++s.n).padStart(4,'0');n.pay='pay_demo'+(1000+ ++s.p);n.ticket=String(40100+ ++s.p);if(n.jira)n.jira='PAY-'+(200+ ++s.p);
+ n.mail.forEach(m=>m.b=m.b.replace(old,n.ref));n.jobs.forEach(j=>{if(j.kind==='ticket')j.detail=`Ticket ${n.ticket} opened`;if(j.kind==='escalate'&&n.jira)j.detail=j.detail.replace(/PAY-\d+/,n.jira)});
+ s.cases.unshift(n);sel=n.ref;tab='case';flt='all';q='';err='';demo();show('demo');say(`${n.ref} is your practice case from “Get help”.`);$('clk').closest('.bar').scrollIntoView({behavior:'instant'})};
+document.querySelector('[data-help]').onclick=()=>show('help');
 document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;show('demo');$('scene').value=k;sd();play(k,2499,$('kind').value);$('clk').closest('.bar').scrollIntoView()});
-function show(v){if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);view=v;for(const k of['demo','how','study']){$('v-'+k).hidden=k!==v;$('t-'+k).setAttribute('aria-selected',k===v)}if(v==='how')chart();scrollTo({top:0,behavior:'instant'})}
-document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)};document.querySelector('.tabs').onkeydown=e=>{const V=['demo','how','study'],d={ArrowRight:1,ArrowLeft:2}[e.key];if(d){const v=V[(V.indexOf(view)+d)%3];show(v);$('t-'+v).focus()}};
-const route=()=>{const h=location.hash.slice(1);show(['demo','how','study'].includes(h)?h:'demo')};addEventListener('hashchange',route);
+function show(v){if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);view=v;for(const k of VIEWS){$('v-'+k).hidden=k!==v;$('t-'+k).setAttribute('aria-selected',k===v)}if(v==='how')chart();scrollTo({top:0,behavior:'instant'})}
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)};document.querySelector('.tabs').onkeydown=e=>{const V=VIEWS,d={ArrowRight:1,ArrowLeft:3}[e.key];if(d){const v=V[(V.indexOf(view)+d)%4];show(v);$('t-'+v).focus()}};
+const route=()=>{const[h,a]=location.hash.slice(1).split('/');if(h==='help'&&a)GUIDE.open(a);show(VIEWS.includes(h)?h:'help')};addEventListener('hashchange',route);
 let lw=0;const ro=new ResizeObserver(()=>{const w=$('ch').clientWidth;if(w&&w!==lw){lw=w;chart()}});ro.observe($('ch'));
 window.claude?.hot?.snapshot(()=>({s,sel}));const start=d=>{if(d?.s?.cases){s=d.s;sel=d.sel}demo();route()};if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
 }

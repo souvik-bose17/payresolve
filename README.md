@@ -2,9 +2,11 @@
 
 When a UPI payment fails, PayResolve opens a case, tells the customer, tracks the refund deadline and escalates to Jira if time runs out.
 
-**[Try the live demo](https://souvik-bose17.github.io/payresolve/)** · [Case study](https://souvik-bose17.github.io/payresolve/#study) · [Flowchart](https://souvik-bose17.github.io/payresolve/#how)
+**[Try the live demo](https://souvik-bose17.github.io/payresolve/)** · [Case study](https://souvik-bose17.github.io/payresolve/#study) · [Support desk](https://souvik-bose17.github.io/payresolve/#demo) · [Flowchart](https://souvik-bose17.github.io/payresolve/#how)
 
-The full version, in this repository, is built to connect Razorpay (test mode), HubSpot, Brevo and Jira. The live demo runs the same rules in your browser with those tools simulated. This is a portfolio project: it uses test data and never moves real money.
+**Start with [Get help](https://souvik-bose17.github.io/payresolve/#help).** Choose the app you paid in, say what went wrong, and you get your refund date, the next steps and a message to send. You can then follow the same case from the support team's side.
+
+The full version, in this repository, creates real HubSpot tickets, Jira issues and Brevo emails. The failed payments that start it are simulated: they are signed events in Razorpay's format. The website runs the same rules in your browser with every tool simulated. It isn't connected to the apps it names. This is a portfolio project: it uses test data and never moves real money.
 
 ![Case list](docs/cases.png)
 
@@ -73,13 +75,32 @@ With Docker and PostgreSQL instead: `docker compose up --build`
 
 To connect the real services, follow [docs/setup.md](docs/setup.md). To run the tests, use `pytest`.
 
+## Proof from real accounts
+
+Each of these started from a simulated failed payment.
+
+**HubSpot:** six tickets opened, and two closed when their cases were resolved.
+
+![Six PayResolve tickets in HubSpot, four new and two closed](docs/proof-hubspot.png)
+
+**Jira:** an issue raised because the refund deadline had passed, with the HubSpot ticket number.
+
+![Jira issue PAY-1, refund deadline reached](docs/proof-jira.png)
+
+**Brevo:** the email a customer receives. The sender's address is hidden.
+
+![Email saying Rs 1,499 will be returned by 21 December 2026](docs/proof-email.png)
+
 ## Status
 
 | Part | Status |
 |---|---|
 | Cases, deadlines, retries and staff screen | Working, with automatic tests |
-| Razorpay, HubSpot, Brevo and Jira connections | Written. Not yet tested with real accounts |
-| Docker setup | Written. Not yet tested |
+| HubSpot tickets | Tested with a real account on 20 December 2026: opened and closed automatically |
+| Jira issues | Tested with a real account on 20 December 2026: raised for an overdue refund |
+| Brevo emails | Tested with a real account on 20 December 2026: one refund email delivered |
+| Razorpay webhooks | Tested with simulated, signed events. Not connected to a Razorpay account |
+| Docker setup | The image builds in GitHub Actions. Not yet run with Docker Compose |
 | Feedback from people who handle failed payments | Not started |
 
 ## Limits

@@ -9,20 +9,21 @@ python -m payresolve.check
 This only reads data. It doesn't create anything. Keep every key in `.env`, which Git ignores.
 
 ## 1. HubSpot
-1. Create a free account, then a **developer test account** under Development > Testing > Test Accounts.
-2. In the test account, create a **service key** with read and write access to contacts and tickets.
+1. Create a free account that holds no real customer data.
+2. Under Development > Keys > Service keys, create a key with only these scopes: `crm.objects.contacts.read`, `crm.objects.contacts.write`, `crm.objects.tickets.read` and `crm.objects.tickets.write`.
 3. Put it in `HUBSPOT_TOKEN`.
 4. If your ticket pipeline was changed, copy its stage IDs into `HUBSPOT_OPEN_STAGE` and `HUBSPOT_CLOSED_STAGE`.
 
 ## 2. Jira
 1. Create a free Jira site and a project with the key `PAY`.
-2. Create an API token in your Atlassian account's security settings.
+2. Create an API token in your Atlassian account's security settings. Don't use the "with scopes" kind. If the check says `refused (status 404)`, the token or email is usually wrong.
 3. Fill in the `JIRA_` values.
 
 ## 3. Brevo
-1. Create an API key and verify a sender address you own.
+1. Verify a sender address you own. Create a restricted API key with **Transactional email: All** and **Account: Read**.
 2. Fill in the `BREVO_` values. Keep `BREVO_SANDBOX=true` at first.
-3. Set it to `false` only when you test with your own email address.
+3. Run `python scripts/send_test_email.py`. It sends one sample failure for your own sender address.
+4. To receive a real email, set `BREVO_SANDBOX=false`, restart and run it again. Then set it back to `true`. Don't run `simulate.py` while it is `false`, because that uses a made-up address.
 
 ## 4. Razorpay
 1. Switch the dashboard to **Test Mode** and create test keys. Put them in `.env`.
