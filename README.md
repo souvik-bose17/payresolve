@@ -124,4 +124,4 @@ Each of these started from a simulated failed payment.
 - If the app stops between creating a ticket and saving its number, a second ticket can be created.
 - Staff share one password. A real system would use single sign-on.
 
-Built by [Souvik Bose](https://github.com/souvik-bose17). Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE).
