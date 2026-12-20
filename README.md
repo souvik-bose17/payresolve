@@ -4,7 +4,7 @@ When a UPI payment fails, PayResolve opens a case, tells the customer, tracks th
 
 **[Try the live demo](https://souvik-bose17.github.io/payresolve/)** · [Case study](https://souvik-bose17.github.io/payresolve/#study) · [Support desk](https://souvik-bose17.github.io/payresolve/#demo) · [Flowchart](https://souvik-bose17.github.io/payresolve/#how)
 
-**Start with [Get help](https://souvik-bose17.github.io/payresolve/#help).** Choose the app you paid in, say what went wrong, and you get your refund date, the next steps and a message to send. You can then follow the same case from the support team's side.
+**Start with [Get help](https://souvik-bose17.github.io/payresolve/#help).** Choose the app you paid in, say what went wrong, and you get your refund date, the next steps and a message to send. You can then follow the same case from the support team's side. New visitors get a one-minute tour, and a chatbot answers questions in English or Hinglish. It follows written rules instead of an AI model, so it works out refund dates and never guesses them.
 
 The full version, in this repository, creates real HubSpot tickets, Jira issues and Brevo emails. The failed payments that start it are simulated: they are signed events in Razorpay's format. The website runs the same rules in your browser with every tool simulated. It isn't connected to the apps it names. The one real thing it can send is a fixed demo email, through a small [email helper](email-helper/README.md) that keeps the key private. This is a portfolio project: it uses test data and never moves real money.
 
@@ -73,7 +73,7 @@ Open http://localhost:8000. Use any name, and the `OPS_PASSWORD` from `.env`.
 
 With Docker and PostgreSQL instead: `docker compose up --build`
 
-To connect the real services, follow [docs/setup.md](docs/setup.md). To run the tests, use `pytest`.
+To connect the real services, follow [docs/setup.md](docs/setup.md). To run the tests, use `pytest`. For the chatbot, use `node tests/chatbot.js`.
 
 ## Proof from real accounts
 

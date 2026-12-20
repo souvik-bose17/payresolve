@@ -35,7 +35,7 @@ function render(focus){nav();const b=$('gbody');
  if(step===2)b.innerHTML=head()+`<div class="ops two">${Object.entries(probs()).map(([k,x])=>card(k,x[0],x[1])).join('')}</div>`+back();
  if(step===3){const T=today(),d=A.day??T-1;b.innerHTML=head()+`<form id="gform" novalidate><div class="two-in"><label for="gday">Payment date<input id="gday" type="date" value="${iso(d)}" min="${iso(T-365)}" max="${iso(T)}" required></label><label for="gamt">Amount (₹)<input id="gamt" type="number" inputmode="decimal" min="1" max="500000" step="0.01" value="${A.amt??''}" placeholder="450" required></label></div><div class="qk" aria-label="Quick dates">${[['Today',0],['Yesterday',1],['3 days ago',3],['A week ago',7]].map(x=>`<button type="button" data-ago="${x[1]}">${x[0]}</button>`).join('')}</div><p class="err" id="gerr" role="alert"></p><button class="go">Show my answer</button></form>`+back()}
  if(step===4)b.innerHTML=answer();
- $('gnote').hidden=step===4;
+ $('gnote').hidden=step===4;document.dispatchEvent(new CustomEvent('guide:step',{detail:step}));
  if(focus){const h=b.querySelector('h2');h.tabIndex=-1;h.focus({preventScroll:true});const y=$('gcard').getBoundingClientRect().top;if(y<70||y>innerHeight*.5)scrollBy({top:y-84,behavior:'instant'})}}
 const head=()=>`<h2>${Q[step]}</h2>`,back=()=>`<button class="bk" data-go="${step-1}">← Back</button>`;
 const iso=d=>new Date(d*DAY).toISOString().slice(0,10);
@@ -106,4 +106,13 @@ $('v-help').addEventListener('click',async e=>{const b=e.target.closest('button'
 $('v-help').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='meform'){sendMail();return}const T=today(),d=Date.parse($('gday').value+'T00:00:00Z')/DAY,m=Math.round(+$('gamt').value*100)/100;
  const er=!Number.isInteger(d)?'Choose the payment date.':d>T?'The payment date can’t be in the future.':d<T-365?'Choose a date within the last year.':!(m>=1&&m<=500000)?'Enter an amount between ₹1 and ₹5,00,000.':'';$('gerr').textContent=er;if(er)return;A.day=d;A.amt=m;go(4)});
 render();
-return{open(k){if(!APPS[k])return;A=blank();A.app=k;step=1;sim=null;simKey='';render()}}})();
+/* Links such as #help/zomato/food/failed/2026-12-19/450 open the guide with those answers filled in. */
+function open(k,s,p,d,m){if(!APPS[k])return false;A=blank();A.app=k;step=1;sim=null;simKey='';demoing=false;if(APPS[k].s[s]){A.svc=s;step=2;if(probs()[p]){A.prob=p;step=needs(p)?3:4;const day=Date.parse(d+'T00:00:00Z')/DAY,amt=Math.round(+m*100)/100,T=today();if(step===3&&Number.isInteger(day)&&day<=T&&day>=T-365){A.day=day;if(amt>=1&&amt<=500000){A.amt=amt;step=4}}}}render();return true}
+let demoing=false;
+return{open,reset(){A=blank();step=0;sim=null;simKey='';demoing=false;render()},
+/* Hand a chat over to the support desk as a practice case. */
+desk(k,s,p,d,m){if(!open(k,s,p,d,m||'499')||step!==4||!sim)return false;sim.c.note=`From the chat. Customer says: ${probs()[p][0].charAt(0).toLowerCase()+probs()[p][0].slice(1)}.${m||!needs(p)?'':' Amount not given, so ₹499 is an example.'} Already told: the refund rule and next steps.`;openInDesk(sim);return true},
+/* For the tour: show question n, filling any gaps with a ₹450 Zomato order. */
+demo(n){const first=o=>Object.keys(o)[0];if(n>0&&!A.app){A.app='zomato';demoing=true}if(n>1&&!A.svc){A.svc=first(app().s);demoing=true}if(n>2&&!A.prob){A.prob='failed';demoing=true}if(n>3&&needs(A.prob)&&A.day==null){A.day=today()-1;A.amt=450;demoing=true}if(n===3&&!needs(A.prob))n=4;if(step===n&&$('gbody').children.length)return;step=n;render()},
+toDeadline(){if(!sim)return;for(let i=0;i<9&&PR.open(sim.c)&&!sim.c.jira;i++)act('day')},
+endDemo(){if(demoing){this.reset()}}}})();
