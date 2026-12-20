@@ -2,7 +2,21 @@
 
 When a UPI payment fails, PayResolve opens a case, tells the customer, tracks the refund deadline and escalates to Jira if time runs out.
 
-**[Try the live demo](https://souvik-bose17.github.io/payresolve/)** · [Case study](https://souvik-bose17.github.io/payresolve/#study) · [Support desk](https://souvik-bose17.github.io/payresolve/#demo) · [Flowchart](https://souvik-bose17.github.io/payresolve/#how)
+[![Short preview of PayResolve. Click to watch the full demo video.](docs/demo-preview.gif)](https://souvik-bose17.github.io/payresolve/demo.mp4)
+
+**[Open the live site](https://souvik-bose17.github.io/payresolve/)** · **[Watch the demo video](https://souvik-bose17.github.io/payresolve/demo.mp4)** (2 min 18 s, captions, no sound) · [Product documents](product/README.md)
+
+## Start here
+
+| If you have | Open |
+|---|---|
+| 30 seconds | [The live site](https://souvik-bose17.github.io/payresolve/) |
+| 2 minutes | [The demo video](https://souvik-bose17.github.io/payresolve/demo.mp4) |
+| 5 minutes | [The PRD](product/prd.md) and [pain points](product/pain-points.md) |
+| 10 minutes | [User stories](product/user-stories.md), [metrics and roadmap](product/metrics-and-roadmap.md), and [how it was built](product/how-it-was-built.md) |
+| More time | [Design decisions](docs/decisions.md), [visual case study](https://souvik-bose17.github.io/payresolve/#study) and the code below |
+
+## What it is
 
 **Start with [Get help](https://souvik-bose17.github.io/payresolve/#help).** Choose the app you paid in, say what went wrong, and you get your refund date, the next steps and a message to send. You can then follow the same case from the support team's side. New visitors get a one-minute tour, and a chatbot answers questions in English or Hinglish. It follows written rules instead of an AI model, so it works out refund dates and never guesses them.
 
