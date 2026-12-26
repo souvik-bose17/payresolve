@@ -1,4 +1,4 @@
-# PayResolve
+# <img src="icon.svg" width="38" height="38" alt="" align="top"> PayResolve
 
 When a UPI payment fails, PayResolve opens a case, tells the customer, tracks the refund deadline and escalates to Jira if time runs out.
 
